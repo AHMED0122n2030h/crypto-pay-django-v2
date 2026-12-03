@@ -103,7 +103,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ======== إعدادات البوابة (من .env) ========
 CRYPTO_PAY = {
     "RECEIVING_ADDRESS": os.environ.get("RECEIVING_ADDRESS", "TFLt1hPiinTETF6oaB7DjfHxruBrJrdeeN"),
-    "USDT_CONTRACT": os.environ.get("USDT_CONTRACT", "TR7NHqjeKQxGTCi8q8ZY54pL8otSzgjLj6t"),
+    "USDT_CONTRACT": os.environ.get("USDT_CONTRACT", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"),
     "TOKEN": os.environ.get("TOKEN", "USDT"),
     "NETWORK": os.environ.get("NETWORK", "TRC20"),
     "STORE_NAME": os.environ.get("STORE_NAME", "متجرنا"),
