@@ -16,6 +16,8 @@ if _env_file.exists():
             os.environ.setdefault(_k.strip(), _v.strip())
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "change-me-in-production")
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 DEBUG = os.environ.get("DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "*").split(",") if h.strip()]
 
@@ -31,6 +33,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -62,16 +65,22 @@ WSGI_APPLICATION = "config.wsgi.application"
 # بصيغة postgres://user:pass@host:5432/dbname
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 if DATABASE_URL.startswith("postgres"):
-    import re
-    m = re.match(r"postgres(?:ql)?://([^:]+):([^@]+)@([^:/]+)(?::(\d+))?/(.+)", DATABASE_URL)
+    from urllib.parse import urlparse, unquote, parse_qs
+    _u = urlparse(DATABASE_URL)
+    _opts = {}
+    _q = parse_qs(_u.query)
+    if _q.get("sslmode"):
+        _opts["sslmode"] = _q["sslmode"][0]
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "USER": m.group(1),
-            "PASSWORD": m.group(2),
-            "HOST": m.group(3),
-            "PORT": m.group(4) or "5432",
-            "NAME": m.group(5),
+            "USER": unquote(_u.username or ""),
+            "PASSWORD": unquote(_u.password or ""),
+            "HOST": _u.hostname,
+            "PORT": str(_u.port or 5432),
+            "NAME": _u.path.lstrip("/"),
+            "CONN_MAX_AGE": 0,
+            "OPTIONS": _opts,
         }
     }
 else:
@@ -88,6 +97,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ======== إعدادات البوابة (من .env) ========
@@ -100,7 +110,7 @@ CRYPTO_PAY = {
     "PAYMENT_WINDOW_MINUTES": int(os.environ.get("PAYMENT_WINDOW_MINUTES", "60")),
     "API_KEY": os.environ.get("PAY_API_KEY", "change-me"),
     "CRON_SECRET": os.environ.get("CRON_SECRET", "change-me-too"),
-    "BASE_URL": os.environ.get("BASE_URL", "http://127.0.0.1:8000"),
+    "BASE_URL": os.environ.get("BASE_URL") or (("https://" + os.environ["RENDER_EXTERNAL_HOSTNAME"]) if os.environ.get("RENDER_EXTERNAL_HOSTNAME") else "http://127.0.0.1:8000"),
     "TRONGRID_API_KEY": os.environ.get("TRONGRID_API_KEY", ""),
     "MIN_CHECK_INTERVAL_SECONDS": int(os.environ.get("MIN_CHECK_INTERVAL_SECONDS", "20")),
 }
